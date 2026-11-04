@@ -10,6 +10,11 @@ type ExportContact = { id: string; source: "architect" | "birthday_contact"; sta
 export type ExportRequest = { mode: "state_wise"; campaignType: CampaignType; state: string; startingSerial: number; count: number; account?: unknown; campaignDate?: unknown } | { mode: "birthday"; targetDate: string; account?: unknown };
 
 function validContact(contact: ExportContact, type: CampaignType) { return type === "whatsapp" ? Boolean(normalizePhone(contact.phone)) : Boolean(normalizeEmail(contact.email)); }
+function chunks<T>(values: T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let index = 0; index < values.length; index += size) result.push(values.slice(index, index + size));
+  return result;
+}
 
 function birthdaySelection(value: string) {
   const match = value.match(/^(\d{2})-(\d{2})$/);
@@ -68,8 +73,12 @@ export async function selectArchitects(request: ExportRequest) {
     const { data: recentLogs, error: logError } = await admin.from("architect_export_logs").select("id, exported_at").eq("campaign_type", campaignType).gte("exported_at", new Date(Date.now() - 30 * 86400_000).toISOString());
     if (logError) throw new Error(logError.message);
     const logIds = (recentLogs ?? []).map((log) => log.id);
-    const { data: oldItems, error: itemsError } = logIds.length ? await admin.from("architect_export_items").select("architect_id, export_id").in("export_id", logIds).in("architect_id", allRows.map((row) => row.id)) : { data: [], error: null };
+    const exportIdBatches = chunks(logIds, 50);
+    const architectIdBatches = chunks(allRows.map((row) => row.id), 50);
+    const oldItemResults = logIds.length ? await Promise.all(exportIdBatches.flatMap((exportIds) => architectIdBatches.map((architectIds) => admin.from("architect_export_items").select("architect_id, export_id").in("export_id", exportIds).in("architect_id", architectIds)))) : [];
+    const itemsError = oldItemResults.find((result) => result.error)?.error;
     if (itemsError) throw new Error(itemsError.message);
+    const oldItems = oldItemResults.flatMap((result) => result.data ?? []);
     const loggedAt = new Map((recentLogs ?? []).map((log) => [log.id, log.exported_at]));
     duplicates = (oldItems ?? []).map((item) => ({ architectId: item.architect_id, exportedAt: loggedAt.get(item.export_id) ?? "" }));
   }
