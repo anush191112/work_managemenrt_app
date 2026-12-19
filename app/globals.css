@@ -31,6 +31,11 @@ html[data-theme="dark"] { --bg:#1B1A18; --surface:#25231F; --surface-alt:#2E2B26
 .filter-label { color:var(--text); font-size:14px; font-weight:600; }
 .date-range-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .date-range-inputs label { min-width:0; color:var(--text-muted); font-size:12px; font-weight:600; }
+.date-filter-control { position:relative; display:block; }
+.date-filter-control > input[type="text"] { padding-right:40px; }
+.date-picker-button { position:absolute; top:4px; right:4px; width:36px; min-height:36px; padding:0; border:0; background:transparent; color:var(--text-muted); }
+.date-picker-button:hover { color:var(--primary); }
+.date-picker-native { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 .date-range-filter { grid-column:span 2; min-width:0; }
 @media (max-width:767px) { .campaign-filters { grid-template-columns:1fr; } .campaign-filters .date-range-filter { grid-column:auto; } }
 .campaign-filters { display:grid; grid-template-columns:minmax(260px,1.6fr) repeat(3,minmax(160px,1fr)); align-items:start; }
