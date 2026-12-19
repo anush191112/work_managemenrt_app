@@ -22,17 +22,20 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const days = Array.isArray(body?.days_of_week) ? body.days_of_week : [body?.day_of_week];
   const assignees = Array.isArray(body?.assigned_to_ids) ? body.assigned_to_ids : [body?.assigned_to];
-  if (!title || !CATEGORIES.includes(body?.category) || !days.length || days.some((day: unknown) => !Number.isInteger(day) || (day as number) < 0 || (day as number) > 6) || !assignees.length || assignees.some((id: unknown) => typeof id !== "string")) {
-    return NextResponse.json({ error: "Complete all required template fields" }, { status: 400 });
-  }
+  if (!title) return NextResponse.json({ error: "Enter a task name.", field: "title" }, { status: 400 });
+  if (!CATEGORIES.includes(body?.category)) return NextResponse.json({ error: "Choose a valid category.", field: "category" }, { status: 400 });
+  if (!days.length) return NextResponse.json({ error: "Select at least one day.", field: "days_of_week" }, { status: 400 });
+  if (days.some((day: unknown) => !Number.isInteger(day) || (day as number) < 0 || (day as number) > 6)) return NextResponse.json({ error: "One or more selected days are invalid.", field: "days_of_week" }, { status: 400 });
+  if (!assignees.length) return NextResponse.json({ error: "Select at least one assignee.", field: "assigned_to_ids" }, { status: 400 });
+  if (assignees.some((id: unknown) => typeof id !== "string")) return NextResponse.json({ error: "One or more assignees are invalid.", field: "assigned_to_ids" }, { status: 400 });
 
   const quantity = body.quantity === "" || body.quantity === null ? null : Number(body.quantity);
   const minutes = body.time_allotted_minutes === "" || body.time_allotted_minutes === null ? null : Number(body.time_allotted_minutes);
   if ((quantity !== null && (!Number.isInteger(quantity) || quantity < 0)) || (minutes !== null && (!Number.isInteger(minutes) || minutes <= 0))) {
-    return NextResponse.json({ error: "Quantity must be zero or more and time must be positive" }, { status: 400 });
+    return NextResponse.json({ error: "Quantity must be zero or more and time must be positive.", field: quantity !== null && (!Number.isInteger(quantity) || quantity < 0) ? "quantity" : "time_allotted_minutes" }, { status: 400 });
   }
   if (body.repeats_daily_until_cleared === true && (quantity === null || quantity <= 0)) {
-    return NextResponse.json({ error: "A repeating pool task needs a positive target quantity" }, { status: 400 });
+    return NextResponse.json({ error: "Repeating tasks need a positive required quantity.", field: "quantity" }, { status: 400 });
   }
 
   const { id } = await params;

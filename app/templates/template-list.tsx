@@ -34,17 +34,37 @@ export function TemplateList({ templates, users }: { templates: Template[]; user
   const names = new Map(users.map((user) => [user.id, user.name]));
   const groups = Array.from(new Map(templates.map((template) => [template.group_id, templates.filter((item) => item.group_id === template.group_id)])).values());
 
+  function markInvalid(form: HTMLFormElement, fields: string[]) {
+    form.querySelectorAll("[aria-invalid]").forEach((element) => element.removeAttribute("aria-invalid"));
+    fields.forEach((name) => form.querySelectorAll(`[name="${name}"]`).forEach((element) => element.setAttribute("aria-invalid", "true")));
+  }
+
   async function save(event: FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const title = String(fields.get("title") ?? "").trim();
+    const days = fields.getAll("days_of_week").map(Number);
+    const assignees = fields.getAll("assigned_to_ids");
+    const missingFields = [
+      ...(!title ? ["title"] : []),
+      ...(days.length === 0 ? ["days_of_week"] : []),
+      ...(assignees.length === 0 ? ["assigned_to_ids"] : []),
+    ];
+    if (missingFields.length) {
+      markInvalid(form, missingFields);
+      setError(`Please complete: ${missingFields.map((field) => field === "title" ? "Task name" : field === "days_of_week" ? "at least one day" : "at least one assignee").join(", ")}.`);
+      return;
+    }
+    markInvalid(form, []);
     setBusyId(id);
     setError(null);
     const response = await fetch(`/api/task-templates/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        title: fields.get("title"), category: fields.get("category"),
-        day_of_week: Number(fields.get("day_of_week")), assigned_to: fields.get("assigned_to"),
+        title, category: fields.get("category"),
+        days_of_week: days, assigned_to_ids: assignees,
         quantity: fields.get("quantity"), time_allotted_minutes: fields.get("time_allotted_minutes"),
         is_mandatory: fields.get("is_mandatory") === "on", requires_proof: fields.get("requires_proof") === "on",
         repeats_daily_until_cleared: fields.get("repeats_daily_until_cleared") === "on",
@@ -52,7 +72,10 @@ export function TemplateList({ templates, users }: { templates: Template[]; user
     });
     const result = await response.json();
     setBusyId(null);
-    if (!response.ok) return setError(result.error ?? "Could not update template");
+    if (!response.ok) {
+      if (result.field) markInvalid(form, [result.field]);
+      return setError(result.error ?? "Could not update template");
+    }
     router.refresh();
   }
 
