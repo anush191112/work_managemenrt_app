@@ -32,6 +32,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
   const hasExplicitStatus = TASK_STATUSES.includes(body.status);
   if (hasExplicitStatus) {
     updates.status = body.status;
+    if (body.status === "blocked") updates.has_blocker = true;
   }
   if (Number.isInteger(body.quantity_done) && body.quantity_done >= 0) {
     updates.quantity_done = body.quantity_done;

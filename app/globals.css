@@ -22,6 +22,9 @@ html[data-theme="dark"] { --bg:#1B1A18; --surface:#25231F; --surface-alt:#2E2B26
 /* Compact task controls and friendly checkbox multi-selects. */
 .template-edit-form [aria-invalid="true"] { border-color:var(--danger) !important; box-shadow:0 0 0 2px var(--danger-bg); }
 .template-edit-form .choice-chip:has(input[aria-invalid="true"]) { border-color:var(--danger); background:var(--danger-bg); color:var(--danger-fg); }
+.filter-bar select[multiple] { min-height:76px; }
+.dashboard-filters { margin-top:24px; }
+.dashboard-filters label { min-width:240px; }
 .multi-choice-group { margin:0; padding:0; border:0; }
 .multi-choice-group legend { margin-bottom:8px; color:var(--text); font-size:14px; font-weight:600; }
 .multi-choice-grid { display:flex; flex-wrap:wrap; gap:8px; }

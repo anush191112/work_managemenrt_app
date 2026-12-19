@@ -78,6 +78,12 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+
+  const shownTasks = selectedUserIds.length
+    ? tasks.filter((task) => selectedUserIds.includes(task.assigned_to))
+    : tasks;
+  const blockedCount = shownTasks.filter((task) => task.has_blocker || task.status === "blocked").length;
 
   async function patchTask(taskId: string, body: Record<string, unknown>) {
     setBusyId(taskId);
@@ -140,9 +146,19 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
   }
 
   return (
-    <section className="task-list" aria-label="Today's tasks">
+    <>
+      {!isOwnDashboard && users.length > 1 ? <div className="filter-bar dashboard-filters"><label>Team members<select multiple value={selectedUserIds} onChange={(event) => setSelectedUserIds(Array.from(event.target.selectedOptions, (option) => option.value))}><option value="" disabled>Select one or more people</option>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select><span className="field-helper">Leave empty to show everyone.</span></label></div> : null}
+      <section className="dashboard-summary" aria-label="Today's task summary">
+        <span>{shownTasks.length} scheduled</span>
+        <span>{shownTasks.filter((task) => task.status === "done").length} completed</span>
+        <span>{blockedCount} blocked</span>
+        <span>{shownTasks.filter((task) => task.status === "in_progress").length} in progress</span>
+        <span>{shownTasks.filter((task) => task.status === "not_started").length} not started</span>
+        <span>{shownTasks.filter((task) => task.status === "at_risk").length} at risk</span>
+      </section>
+      <section className="task-list" aria-label="Today's tasks">
       {error ? <p className="error" role="alert">{error}</p> : null}
-      {tasks.map((task) => {
+      {shownTasks.map((task) => {
         const busy = busyId === task.id;
         return (
           <article className="task-row" key={task.id}>
@@ -215,6 +231,7 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
           </article>
         );
       })}
-    </section>
+      </section>
+    </>
   );
 }

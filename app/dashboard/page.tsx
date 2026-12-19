@@ -78,11 +78,6 @@ export default async function DashboardPage() {
           </form>
         </div>
       </header>
-      <section className="dashboard-summary">
-        <span>{displayTasks.length} scheduled</span>
-        <span>{displayTasks.filter((task) => task.status === "done").length} completed</span>
-        <span>{displayTasks.filter((task) => task.has_blocker).length} blocked</span>
-      </section>
       <TaskList tasks={displayTasks} isOwnDashboard={!isManagerView} canManageTasks canDeleteTasks={actor.role === "admin"} canTransferTasks={actor.role === "admin"} users={userRows ?? []} templateHref={isManagerView ? "/templates" : undefined} />
     </main>
   );
