@@ -29,6 +29,8 @@ html[data-theme="dark"] { --bg:#1B1A18; --surface:#25231F; --surface-alt:#2E2B26
 .dashboard-filters label { min-width:240px; }
 .filter-field { display:grid; gap:7px; min-width:210px; }
 .filter-label { color:var(--text); font-size:14px; font-weight:600; }
+.date-range-inputs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.date-range-inputs label { min-width:0; color:var(--text-muted); font-size:12px; font-weight:600; }
 .campaign-filters { display:grid; grid-template-columns:minmax(260px,1.6fr) repeat(3,minmax(160px,1fr)); align-items:start; }
 .campaign-filters > label { min-width:0; }
 .multi-select-dropdown { position:relative; min-width:0; }
