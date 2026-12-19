@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarDays, FileDown, FileUp, LayoutDashboard, LogOut, Menu, Moon, ShieldBan, Users, X, ClipboardList, ContactRound, BarChart3 } from "lucide-react";
+import { Activity, CalendarDays, FileDown, FileUp, LayoutDashboard, LogOut, Menu, ShieldBan, Users, X, ClipboardList, ContactRound, BarChart3, BrushCleaning } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ const groups: Array<{ label: string; items: Item[] }> = [
   { label: "Work", items: [{ href: "/dashboard", label: "Today", icon: LayoutDashboard }, { href: "/templates", label: "Templates", icon: ClipboardList, roles: ["admin", "manager"] }, { href: "/calendar", label: "Calendar", icon: CalendarDays }] },
   { label: "Campaigns", items: [{ href: "/campaigns", label: "Campaigns", icon: ContactRound }, { href: "/leads", label: "Leads", icon: ContactRound }, { href: "/lead-export", label: "Lead CSV export", icon: FileDown }, { href: "/reports", label: "Reports", icon: BarChart3 }, { href: "/activity", label: "Activity", icon: Activity, roles: ["admin", "manager"] }] },
   { label: "Architect database", items: [{ href: "/architect-import", label: "Import architects", icon: FileUp }, { href: "/architect-export", label: "CSV export", icon: FileDown }, { href: "/contact-preferences", label: "Do not contact", icon: ShieldBan }, { href: "/export-audit", label: "Export audit", icon: ClipboardList, roles: ["admin", "manager"] }] },
+  { label: "Utilities", items: [{ href: "/file-cleaner", label: "Retarget File Cleaner", icon: BrushCleaning }] },
   { label: "Admin", items: [{ href: "/users", label: "Users", icon: Users, roles: ["admin"] }] },
 ];
 
