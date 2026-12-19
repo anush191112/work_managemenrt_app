@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { formatDisplayDate } from "@/lib/format-date";
 
 type CampaignScheduleProps = {
   campaignId: string;
@@ -45,6 +46,6 @@ export function CampaignSchedule({ campaignId, campaignEndDate, retargetName, re
 
   return <section className="campaign-schedule" aria-label="Campaign schedule">
     <div className="campaign-schedule-heading"><span>Campaign schedule</span><button className="icon-button" type="button" onClick={() => setEditing(true)} aria-label="Edit campaign schedule" title="Edit campaign schedule"><Pencil size={18} aria-hidden="true" /></button></div>
-    <div className="campaign-overview"><div><span>Campaign ends</span><strong>{campaignEndDate ?? "-"}</strong></div><div><span>Retarget</span><strong>{retargetName ?? "-"}</strong></div><div><span>Retarget starts</span><strong>{retargetStartDate ?? "-"}</strong></div><div><span>Retarget ends</span><strong>{retargetEndDate ?? "-"}</strong></div></div>
+    <div className="campaign-overview"><div><span>Campaign ends</span><strong>{formatDisplayDate(campaignEndDate)}</strong></div><div><span>Retarget</span><strong>{retargetName ?? "-"}</strong></div><div><span>Retarget starts</span><strong>{formatDisplayDate(retargetStartDate)}</strong></div><div><span>Retarget ends</span><strong>{formatDisplayDate(retargetEndDate)}</strong></div></div>
   </section>;
 }

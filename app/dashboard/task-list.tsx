@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { TaskPriority, TaskStatus } from "@/lib/task-engine/types";
 import { DeleteTaskButton } from "@/app/tasks/delete-task-button";
+import { MultiSelectDropdown } from "@/app/multi-select-dropdown";
+import { formatDisplayDate } from "@/lib/format-date";
 
 export interface DashboardTask {
   id: string;
@@ -147,7 +149,7 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
 
   return (
     <>
-      {!isOwnDashboard && users.length > 1 ? <div className="filter-bar dashboard-filters"><label>Team members<select multiple value={selectedUserIds} onChange={(event) => setSelectedUserIds(Array.from(event.target.selectedOptions, (option) => option.value))}><option value="" disabled>Select one or more people</option>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select><span className="field-helper">Leave empty to show everyone.</span></label></div> : null}
+      {!isOwnDashboard && users.length > 1 ? <div className="filter-bar dashboard-filters"><div className="filter-field"><span className="filter-label">Team members</span><MultiSelectDropdown label="Team members" options={users.map((user) => ({ value: user.id, label: user.name }))} selected={selectedUserIds} onChange={setSelectedUserIds} emptyLabel="Everyone" /><span className="field-helper">Choose one or more people, or leave as everyone.</span></div></div> : null}
       <section className="dashboard-summary" aria-label="Today's task summary">
         <span>{shownTasks.length} scheduled</span>
         <span>{shownTasks.filter((task) => task.status === "done").length} completed</span>
@@ -170,7 +172,7 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
               <p className="task-meta">
                 <span>{formatCategory(task.category)}</span>
                 {!isOwnDashboard ? <span>{task.assignedToName}</span> : null}
-                {task.is_pool_task && task.status !== "done" ? <span>Start date: {task.scheduled_date}</span> : null}
+                {task.is_pool_task && task.status !== "done" ? <span>Start date: {formatDisplayDate(task.scheduled_date)}</span> : null}
                 {task.deadline_time ? <span>Due {task.deadline_time.slice(0, 5)}</span> : null}
                 {task.carried_forward_from ? <span>Moved from {task.carried_forward_from}</span> : null}
                 {task.transferred_from ? <span>Transferred from {task.transferredFromName ?? "another user"}</span> : null}

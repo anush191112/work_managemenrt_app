@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { Check, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { formatDisplayDate } from "@/lib/format-date";
 
 export interface OffDayItem {
   id: string;
@@ -125,7 +126,7 @@ export function OffDayRequests({ items, canApprove, currentUserId }: { items: Of
   return <div className="request-list">
     {error ? <p className="error" role="alert">{error}</p> : null}
     {items.map((item) => <article className="request-item" key={item.id}>
-      <div><strong>{item.date}</strong><span>{item.name}{item.reason ? ` · ${item.reason}` : ""}</span></div>
+      <div><strong>{formatDisplayDate(item.date)}</strong><span>{item.name}{item.reason ? ` · ${item.reason}` : ""}</span></div>
       <div className="request-status"><span className={`request-badge ${item.status}`}>{item.status}</span>{canApprove && item.status === "pending" ? <><button className="icon-button" title="Approve off-day" onClick={() => approve(item.id)} disabled={busyId === item.id}><Check size={17} aria-hidden="true" /><span className="sr-only">Approve off-day</span></button><button className="icon-button" title="Reject off-day" onClick={() => reject(item.id)} disabled={busyId === item.id}><X size={17} aria-hidden="true" /><span className="sr-only">Reject off-day</span></button></> : null}{item.user_id === currentUserId && item.status === "pending" ? <button className="icon-button" title="Cancel off-day request" onClick={() => cancel(item.id)} disabled={busyId === item.id}><X size={17} aria-hidden="true" /><span className="sr-only">Cancel off-day request</span></button> : null}</div>
     </article>)}
   </div>;

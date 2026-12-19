@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentIstDate } from "@/lib/task-engine/ist-date";
 import { refreshDeadlineAlerts } from "@/lib/server/refresh-deadline-alerts";
+import { formatDisplayDate } from "@/lib/format-date";
 import { GenerateTasksButton, TaskList, type DashboardTask } from "./task-list";
 import { ManualTaskForm } from "./manual-task-form";
 import { NotificationFeed } from "./notification-feed";
@@ -67,7 +68,7 @@ export default async function DashboardPage() {
         <div>
           <p className="eyebrow">{isManagerView ? "Team overview" : "My work"}</p>
           <h1>Today</h1>
-          <p className="dashboard-date">{new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(`${date}T00:00:00+05:30`))} <span aria-hidden="true">·</span> {date}</p>
+          <p className="dashboard-date">{new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(`${date}T00:00:00+05:30`))} <span aria-hidden="true">·</span> {formatDisplayDate(date)}</p>
         </div>
         <div className="header-actions">
           {isManagerView ? <GenerateTasksButton /> : null}

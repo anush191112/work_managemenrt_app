@@ -1,4 +1,5 @@
 import { isIstDate } from "@/lib/task-engine/ist-date";
+import { formatDisplayDate } from "@/lib/format-date";
 
 export const REPORT_RANGES = ["all", "week", "month", "quarter", "custom"] as const;
 export type ReportRange = (typeof REPORT_RANGES)[number];
@@ -6,8 +7,7 @@ export type ReportRange = (typeof REPORT_RANGES)[number];
 export interface ReportPeriod { range: ReportRange; startDate: string | null; endDate: string; label: string; }
 
 export function formatReportDate(value: string): string {
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
+  return formatDisplayDate(value);
 }
 
 export function formatReportTimestamp(value: string): string {
@@ -20,7 +20,7 @@ export function formatReportTimestamp(value: string): string {
     year: "numeric",
   }).formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value;
-  return `${part("day")}-${part("month")}-${part("year")}`;
+  return `${part("day")}-${part("month")}-${part("year")?.slice(-2)}`;
 }
 
 function shiftDays(date: string, days: number): string {

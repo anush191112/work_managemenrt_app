@@ -19,12 +19,27 @@ html[data-theme="dark"] { --bg:#1B1A18; --surface:#25231F; --surface-alt:#2E2B26
 @media (min-width:1024px) { .app-content { margin-left:248px; } }
 @media (max-width:1023px) { .mobile-topbar { position:sticky; top:0; z-index:20; display:flex; min-height:64px; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--surface); }.mobile-topbar strong { font-size:16px; }.app-sidebar { transform:translateX(-105%); box-shadow:var(--shadow); transition:transform .16s ease; }.app-sidebar.is-open { transform:translateX(0); }.drawer-backdrop { position:fixed; z-index:29; inset:0; display:block; width:100%; height:100%; border:0; border-radius:0; background:var(--overlay); }.close-menu { display:inline-flex; margin-left:auto; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } } @media (max-width:767px) { main { padding:24px 16px; }.page-header,.dashboard-header,.task-row,.activity-item,.lead-sheet-item { display:block; }.header-actions,.task-controls { margin-top:16px; }.dashboard-summary,.report-summary,.campaign-overview,.metrics-form,.campaign-schedule-form,.template-layout,.calendar-layout,.users-layout,.lead-entry-layout,.template-edit-form,.user-row,.recent-lead-controls { grid-template-columns:1fr; }.template-layout,.calendar-layout,.users-layout,.lead-entry-layout { gap:20px; }.manual-task-form { position:static; width:100%; margin-top:12px; }.activity-item time { display:block; margin-top:8px; }.lead-sheet-item > * + * { margin-top:10px; }.filter-bar label { min-width:100%; }.section-heading { display:grid; }.section-heading > p { text-align:left; }.bulk-actions { align-items:stretch; flex-direction:column; }.bulk-actions button { width:100%; } }
+.campaign-filters { grid-template-columns:1fr; }
+.campaign-filters .filter-field { min-width:100%; }
 /* Compact task controls and friendly checkbox multi-selects. */
 .template-edit-form [aria-invalid="true"] { border-color:var(--danger) !important; box-shadow:0 0 0 2px var(--danger-bg); }
 .template-edit-form .choice-chip:has(input[aria-invalid="true"]) { border-color:var(--danger); background:var(--danger-bg); color:var(--danger-fg); }
 .filter-bar select[multiple] { min-height:76px; }
 .dashboard-filters { margin-top:24px; }
 .dashboard-filters label { min-width:240px; }
+.filter-field { display:grid; gap:7px; min-width:210px; }
+.filter-label { color:var(--text); font-size:14px; font-weight:600; }
+.campaign-filters { display:grid; grid-template-columns:minmax(260px,1.6fr) repeat(3,minmax(160px,1fr)); align-items:start; }
+.campaign-filters > label { min-width:0; }
+.multi-select-dropdown { position:relative; min-width:0; }
+.multi-select-dropdown summary { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:0 14px; overflow:hidden; border:1px solid var(--border); border-radius:10px; background:var(--surface); cursor:pointer; list-style:none; font-weight:400; }
+.multi-select-dropdown summary::-webkit-details-marker { display:none; }
+.multi-select-dropdown summary span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.multi-select-menu { position:absolute; z-index:20; top:calc(100% + 6px); left:0; width:max(100%,240px); max-height:240px; overflow:auto; padding:7px; border:1px solid var(--border); border-radius:10px; background:var(--surface); box-shadow:0 8px 24px rgba(60,45,20,.14); }
+.multi-select-option { display:flex; grid-template-columns:none; align-items:center; gap:9px; min-height:38px; padding:7px 8px; border-radius:7px; cursor:pointer; font-weight:400; }
+.multi-select-option:hover { background:var(--surface-alt); }
+.multi-select-option input { width:18px; height:18px; min-height:auto; padding:0; accent-color:var(--primary); }
+.primary-action { display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border:1px solid var(--primary); border-radius:10px; text-decoration:none; font-weight:600; }
 .multi-choice-group { margin:0; padding:0; border:0; }
 .multi-choice-group legend { margin-bottom:8px; color:var(--text); font-size:14px; font-weight:600; }
 .multi-choice-grid { display:flex; flex-wrap:wrap; gap:8px; }
