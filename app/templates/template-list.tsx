@@ -79,8 +79,8 @@ export function TemplateList({ templates, users }: { templates: Template[]; user
       <form className="template-edit-form" onSubmit={(event) => save(event, template.id)}>
         <label>Task name<input name="title" required defaultValue={template.title} /></label>
         <label>Category<select name="category" defaultValue={template.category}>{CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label>Days<select name="days_of_week" defaultValue={group.map((item) => String(item.day_of_week))} multiple>{DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
-        <label>Assigned to<select name="assigned_to_ids" defaultValue={Array.from(new Set(group.map((item) => item.assigned_to)))} multiple>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+        <fieldset className="multi-choice-group"><legend>Days</legend><div className="multi-choice-grid">{DAYS.map((day, index) => <label className="choice-chip" key={day}><input type="checkbox" name="days_of_week" value={index} defaultChecked={group.some((item) => item.day_of_week === index)} /><span>{day}</span></label>)}</div></fieldset>
+        <fieldset className="multi-choice-group"><legend>Assigned to</legend><div className="multi-choice-grid">{users.map((user) => <label className="choice-chip" key={user.id}><input type="checkbox" name="assigned_to_ids" value={user.id} defaultChecked={group.some((item) => item.assigned_to === user.id)} /><span>{user.name}</span></label>)}</div></fieldset>
         <label>Required quantity<input name="quantity" type="number" min="0" defaultValue={template.quantity ?? ""} /></label>
         <label className="checkbox-label"><input name="repeats_daily_until_cleared" type="checkbox" defaultChecked={template.repeats_daily_until_cleared} /> Repeats daily until cleared</label>
         <label>Time allotted (minutes)<input name="time_allotted_minutes" type="number" min="1" defaultValue={template.time_allotted_minutes ?? ""} /></label>

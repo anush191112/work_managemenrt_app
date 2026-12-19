@@ -17,3 +17,17 @@ html[data-theme="dark"] { --bg:#1B1A18; --surface:#25231F; --surface-alt:#2E2B26
 @media (min-width:1024px) { .app-content { margin-left:248px; } }
 @media (max-width:1023px) { .mobile-topbar { position:sticky; top:0; z-index:20; display:flex; min-height:64px; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border); background:var(--surface); }.mobile-topbar strong { font-size:16px; }.app-sidebar { transform:translateX(-105%); box-shadow:var(--shadow); transition:transform .16s ease; }.app-sidebar.is-open { transform:translateX(0); }.drawer-backdrop { position:fixed; z-index:29; inset:0; display:block; width:100%; height:100%; border:0; border-radius:0; background:var(--overlay); }.close-menu { display:inline-flex; margin-left:auto; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } } @media (max-width:767px) { main { padding:24px 16px; }.page-header,.dashboard-header,.task-row,.activity-item,.lead-sheet-item { display:block; }.header-actions,.task-controls { margin-top:16px; }.dashboard-summary,.report-summary,.campaign-overview,.metrics-form,.campaign-schedule-form,.template-layout,.calendar-layout,.users-layout,.lead-entry-layout,.template-edit-form,.user-row,.recent-lead-controls { grid-template-columns:1fr; }.template-layout,.calendar-layout,.users-layout,.lead-entry-layout { gap:20px; }.manual-task-form { position:static; width:100%; margin-top:12px; }.activity-item time { display:block; margin-top:8px; }.lead-sheet-item > * + * { margin-top:10px; }.filter-bar label { min-width:100%; }.section-heading { display:grid; }.section-heading > p { text-align:left; }.bulk-actions { align-items:stretch; flex-direction:column; }.bulk-actions button { width:100%; } }
+/* Compact task controls and friendly checkbox multi-selects. */
+.multi-choice-group { margin:0; padding:0; border:0; }
+.multi-choice-group legend { margin-bottom:8px; color:var(--text); font-size:14px; font-weight:600; }
+.multi-choice-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.choice-chip { display:flex; align-items:center; gap:8px; min-height:40px; padding:8px 11px; border:1px solid var(--border); border-radius:10px; background:var(--surface-alt); cursor:pointer; font-size:13px; font-weight:500; }
+.choice-chip:has(input:checked) { border-color:var(--primary); background:var(--primary-soft); color:var(--on-primary-soft); }
+.choice-chip input { width:18px; height:18px; min-height:auto; accent-color:var(--primary); }
+.template-edit-form .multi-choice-group { grid-column:1 / -1; }
+.task-row { grid-template-columns:minmax(0,1fr) minmax(300px,420px); }
+.task-controls { justify-content:flex-end; align-content:flex-start; max-width:420px; }
+.task-controls > select { width:auto; min-width:170px; flex:1 1 170px; }
+.task-controls > .quantity-control { flex:0 0 auto; }
+.task-controls > .quantity-control + select { flex-basis:170px; }
+@media (max-width:767px) { .task-row { display:block; }.task-controls { max-width:none; margin-top:16px; justify-content:flex-start; }.task-controls > select { width:100%; } }

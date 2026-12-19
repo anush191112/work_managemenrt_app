@@ -46,8 +46,8 @@ export function TemplateForm({ users }: { users: Array<{ id: string; name: strin
   return <form className="template-form" onSubmit={submit}>
     <label>Task name<input name="title" required placeholder="e.g. WhatsApp campaigns" /></label>
     <label>Category<select name="category" defaultValue="whatsapp_campaign">{CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    <label>Days<select name="days_of_week" defaultValue={["1"]} multiple required>{DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
-    <label>Assigned to<select name="assigned_to_ids" required multiple>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+    <fieldset className="multi-choice-group"><legend>Days</legend><div className="multi-choice-grid">{DAYS.map((day, index) => <label className="choice-chip" key={day}><input type="checkbox" name="days_of_week" value={index} defaultChecked={index === 1} /><span>{day}</span></label>)}</div></fieldset>
+    <fieldset className="multi-choice-group"><legend>Assigned to</legend><div className="multi-choice-grid">{users.map((user) => <label className="choice-chip" key={user.id}><input type="checkbox" name="assigned_to_ids" value={user.id} /><span>{user.name}</span></label>)}</div></fieldset>
     <label>Required quantity<input name="quantity" type="number" min="0" placeholder="Optional" /></label>
     <label className="checkbox-label"><input name="repeats_daily_until_cleared" type="checkbox" /> Repeats daily until cleared</label>
     <label>Time allotted (minutes)<input name="time_allotted_minutes" type="number" min="1" placeholder="Optional" /></label>
