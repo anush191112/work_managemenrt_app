@@ -33,8 +33,9 @@ export default async function DashboardPage() {
   const yesterdayDate = yesterday.toISOString().slice(0, 10);
   const { data: taskRows } = await supabase
     .from("tasks")
-    .select("id, title, category, assigned_to, scheduled_date, quantity_required, quantity_done, time_allotted_minutes, deadline_time, priority, status, requires_proof, has_blocker, is_pool_task, pool_target_total, carried_forward_from, task_proofs(id, file_url)")
+    .select("id, title, category, assigned_to, assigned_by, scheduled_date, quantity_required, quantity_done, time_allotted_minutes, deadline_time, priority, status, requires_proof, has_blocker, is_pool_task, pool_target_total, carried_forward_from, transferred_from, hidden_at, task_proofs(id, file_url)")
     .or(`scheduled_date.eq.${date},and(is_pool_task.eq.true,scheduled_date.lte.${date},status.neq.done),and(category.eq.lead_sheet,title.eq."Weekly Lead Sheet",scheduled_date.eq.${yesterdayDate},status.neq.done)`)
+    .is("hidden_at", null)
     .order("deadline_time", { ascending: true, nullsFirst: false });
   const tasks = (taskRows ?? []) as Array<Omit<DashboardTask, "assignedToName" | "proofCount" | "proofUrls"> & { task_proofs: Array<{ id: string; file_url: string }> }>;
   const assigneeIds = [...new Set(tasks.map((task) => task.assigned_to))];
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
   const displayTasks: DashboardTask[] = tasks.map((task) => ({
     ...task,
     assignedToName: names.get(task.assigned_to) ?? "Team member",
+    transferredFromName: task.transferred_from ? names.get(task.transferred_from) ?? "another user" : undefined,
     proofCount: task.task_proofs?.length ?? 0,
     proofUrls: proofUrls.get(task.id) ?? [],
   }));
@@ -81,7 +83,7 @@ export default async function DashboardPage() {
         <span>{displayTasks.filter((task) => task.status === "done").length} completed</span>
         <span>{displayTasks.filter((task) => task.has_blocker).length} blocked</span>
       </section>
-      <TaskList tasks={displayTasks} isOwnDashboard={!isManagerView} canManageTasks canDeleteTasks={actor.role === "admin"} templateHref={isManagerView ? "/templates" : undefined} />
+      <TaskList tasks={displayTasks} isOwnDashboard={!isManagerView} canManageTasks canDeleteTasks={actor.role === "admin"} canTransferTasks={actor.role === "admin"} users={userRows ?? []} templateHref={isManagerView ? "/templates" : undefined} />
     </main>
   );
 }

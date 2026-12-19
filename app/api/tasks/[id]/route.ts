@@ -18,7 +18,17 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
     return NextResponse.json({ error: "A task update is required" }, { status: 400 });
   }
 
-  const updates: Record<string, number | TaskStatus> = {};
+  const actor = await getCurrentActor();
+  const updates: Record<string, number | string | boolean | TaskStatus | null> = {};
+  if (body.hidden === true || body.hidden === false) {
+    if (actor?.role !== "admin") return NextResponse.json({ error: "Only admins can hide or show tasks" }, { status: 403 });
+    updates.hidden_at = body.hidden ? new Date().toISOString() : null;
+    updates.hidden_by = body.hidden ? actor.id : null;
+  }
+  if (typeof body.assigned_to === "string") {
+    if (actor?.role !== "admin") return NextResponse.json({ error: "Only admins can transfer tasks" }, { status: 403 });
+    updates.assigned_to = body.assigned_to;
+  }
   const hasExplicitStatus = TASK_STATUSES.includes(body.status);
   if (hasExplicitStatus) {
     updates.status = body.status;
@@ -32,10 +42,11 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
 
   const supabase = await createClient();
   const { data: task, error: taskError } = await supabase.from("tasks")
-    .select("quantity_required, quantity_done, status, is_pool_task, pool_target_total")
+    .select("quantity_required, quantity_done, status, is_pool_task, pool_target_total, assigned_to, title")
     .eq("id", id)
     .single();
   if (taskError || !task) return NextResponse.json({ error: taskError?.message ?? "Task was not found" }, { status: 400 });
+  if (typeof body.assigned_to === "string" && body.assigned_to !== task.assigned_to) updates.transferred_from = task.assigned_to;
 
   const nextQuantityDone = typeof updates.quantity_done === "number" ? updates.quantity_done : task.quantity_done;
   const targetQuantity = task.is_pool_task ? task.pool_target_total : task.quantity_required;
@@ -58,6 +69,10 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
 
   if (error || !data) {
     return NextResponse.json({ error: error?.message ?? "Task was not found" }, { status: 400 });
+  }
+
+  if (typeof body.assigned_to === "string" && body.assigned_to !== task.assigned_to) {
+    await createAdminClient().from("notifications").insert({ user_id: body.assigned_to, type: "task_assigned", related_task_id: id, message: `Task "${task.title}" was transferred to you.` });
   }
 
   return NextResponse.json({ task: data });

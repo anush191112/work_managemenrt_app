@@ -16,7 +16,9 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const title = typeof body?.title === "string" ? body.title.trim() : "";
-  if (!title || !CATEGORIES.includes(body?.category) || !Number.isInteger(body?.day_of_week) || body.day_of_week < 0 || body.day_of_week > 6 || typeof body?.assigned_to !== "string") {
+  const days = Array.isArray(body?.days_of_week) ? body.days_of_week : [body?.day_of_week];
+  const assignees = Array.isArray(body?.assigned_to_ids) ? body.assigned_to_ids : [body?.assigned_to];
+  if (!title || !CATEGORIES.includes(body?.category) || !days.length || days.some((day: unknown) => !Number.isInteger(day) || (day as number) < 0 || (day as number) > 6) || !assignees.length || assignees.some((id: unknown) => typeof id !== "string")) {
     return NextResponse.json({ error: "Complete all required template fields" }, { status: 400 });
   }
 
@@ -30,21 +32,17 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("task_templates").insert({
-    title,
-    category: body.category,
-    day_of_week: body.day_of_week,
-    assigned_to: body.assigned_to,
-    quantity,
-    time_allotted_minutes: minutes,
-    is_mandatory: body.is_mandatory !== false,
-    requires_proof: body.requires_proof === true,
-    repeats_daily_until_cleared: body.repeats_daily_until_cleared === true,
-    created_by: actor.id,
-  }).select("id").single();
+  const groupId = crypto.randomUUID();
+  const rows = days.flatMap((day: number) => assignees.map((assignedTo: string) => ({
+    title, category: body.category, day_of_week: day, assigned_to: assignedTo,
+    quantity, time_allotted_minutes: minutes, is_mandatory: body.is_mandatory !== false,
+    requires_proof: body.requires_proof === true, repeats_daily_until_cleared: body.repeats_daily_until_cleared === true,
+    created_by: actor.id, group_id: groupId,
+  })));
+  const { data, error } = await supabase.from("task_templates").insert(rows).select("id");
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
-  return NextResponse.json({ template: data }, { status: 201 });
+  return NextResponse.json({ templates: data }, { status: 201 });
 }

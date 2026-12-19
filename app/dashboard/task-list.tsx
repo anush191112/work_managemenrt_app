@@ -27,6 +27,9 @@ export interface DashboardTask {
   carried_forward_from: string | null;
   proofCount: number;
   proofUrls: string[];
+  hidden_at?: string | null;
+  transferred_from?: string | null;
+  transferredFromName?: string;
 }
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -71,7 +74,7 @@ export function GenerateTasksButton() {
   );
 }
 
-export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks, templateHref }: { tasks: DashboardTask[]; isOwnDashboard: boolean; canManageTasks: boolean; canDeleteTasks: boolean; templateHref?: string }) {
+export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks, canTransferTasks, users, templateHref }: { tasks: DashboardTask[]; isOwnDashboard: boolean; canManageTasks: boolean; canDeleteTasks: boolean; canTransferTasks: boolean; users: Array<{ id: string; name: string }>; templateHref?: string }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +157,7 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
                 {task.is_pool_task && task.status !== "done" ? <span>Start date: {task.scheduled_date}</span> : null}
                 {task.deadline_time ? <span>Due {task.deadline_time.slice(0, 5)}</span> : null}
                 {task.carried_forward_from ? <span>Moved from {task.carried_forward_from}</span> : null}
+                {task.transferred_from ? <span>Transferred from {task.transferredFromName ?? "another user"}</span> : null}
               </p>
             </div>
 
@@ -189,6 +193,8 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
               ) : null}
               {task.proofUrls.length ? <details className="proof-preview"><summary className="icon-button" title="View proof" aria-label="View proof"><Image size={17} aria-hidden="true" /></summary><div className="proof-panel">{task.proofUrls.map((url, index) => <a href={url} key={url} target="_blank" rel="noreferrer"><img src={url} alt={`Proof ${index + 1} for ${task.title}`} /></a>)}</div></details> : null}
               {task.requires_proof ? <span className="proof-state">Proof {task.proofCount ? "added" : "required"}</span> : null}
+              {canTransferTasks ? <select aria-label={`Transfer ${task.title}`} defaultValue={task.assigned_to} onChange={(event) => patchTask(task.id, { assigned_to: event.target.value })} disabled={busy}><option value={task.assigned_to}>{task.assignedToName}</option>{users.filter((user) => user.id !== task.assigned_to).map((user) => <option key={user.id} value={user.id}>Transfer to {user.name}</option>)}</select> : null}
+              {canTransferTasks ? <button type="button" className="icon-button" onClick={() => patchTask(task.id, { hidden: true })} disabled={busy} title="Hide task">Hide</button> : null}
               {canDeleteTasks ? <DeleteTaskButton taskId={task.id} taskTitle={task.title} /> : null}
             </div>
 

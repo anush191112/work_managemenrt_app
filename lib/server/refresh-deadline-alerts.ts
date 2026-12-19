@@ -8,8 +8,13 @@ interface DeadlineTask {
   id: string;
   title: string;
   assigned_to: string;
-  deadline_time: string;
+  scheduled_date: string;
+  deadline_time: string | null;
   status: TaskStatus;
+  has_blocker: boolean;
+  quantity_done: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export async function refreshDeadlineAlerts() {
@@ -17,14 +22,12 @@ export async function refreshDeadlineAlerts() {
   const date = currentIstDate();
   const nowMinutes = currentIstMinutes();
   const { data, error } = await admin.from("tasks")
-    .select("id, title, assigned_to, deadline_time, status")
-    .eq("scheduled_date", date)
-    .not("deadline_time", "is", null)
+    .select("id, title, assigned_to, scheduled_date, deadline_time, status, has_blocker, quantity_done, created_at, updated_at")
     .neq("status", "done");
   if (error || !data?.length) return;
 
   const alerts = (data as DeadlineTask[]).flatMap((task) => {
-    const type = classifyDeadlineAlert(task.deadline_time, nowMinutes);
+    const type = task.scheduled_date === date && task.deadline_time ? classifyDeadlineAlert(task.deadline_time, nowMinutes) : null;
     return type ? [{ task, type }] : [];
   });
   if (!alerts.length) return;
@@ -54,4 +57,18 @@ export async function refreshDeadlineAlerts() {
     }
   }
   if (notifications.length) await admin.from("notifications").insert(notifications);
+
+  const followUpTasks = (data as DeadlineTask[]).filter((task) =>
+    (task.has_blocker || task.status === "blocked" || task.status === "in_progress")
+    && Date.now() - new Date(task.updated_at).getTime() >= 7 * 86400_000,
+  );
+  if (!followUpTasks.length) return;
+  const followIds = followUpTasks.map((task) => task.id);
+  const { data: existingFollowUps } = await admin.from("notifications").select("user_id, related_task_id").in("related_task_id", followIds).eq("type", "follow_up").gte("created_at", new Date(Date.now() - 7 * 86400_000).toISOString());
+  const seen = new Set((existingFollowUps ?? []).map((item) => `${item.user_id}:${item.related_task_id}`));
+  const followUps = followUpTasks.flatMap((task) => {
+    const key = `${task.assigned_to}:${task.id}`;
+    return seen.has(key) ? [] : [{ user_id: task.assigned_to, type: "follow_up" as const, related_task_id: task.id, message: `Follow up on "${task.title}" — please share the latest progress.` }];
+  });
+  if (followUps.length) await admin.from("notifications").insert(followUps);
 }

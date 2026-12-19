@@ -49,7 +49,7 @@ describe("shiftTasksForOffDay", () => {
     ]);
   });
 
-  it("moves flexible and pool work to the next working day", () => {
+  it("moves flexible and pool work to the prior working day", () => {
     const result = shiftTasksForOffDay(
       input([
         task({ id: "lead-sheet", category: "lead_sheet", priority: "flexible" }),
@@ -62,10 +62,7 @@ describe("shiftTasksForOffDay", () => {
       ]),
     );
 
-    expect(result.moved.map((change) => change.scheduled_date)).toEqual([
-      "2026-09-14",
-      "2026-09-14",
-    ]);
+    expect(result.moved.map((change) => change.scheduled_date)).toEqual(["2026-09-11", "2026-09-11"]);
   });
 
   it("skips holidays and approved off-days while finding a target date", () => {

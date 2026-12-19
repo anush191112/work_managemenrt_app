@@ -27,7 +27,7 @@ export function TemplateForm({ users }: { users: Array<{ id: string; name: strin
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         title: fields.get("title"), category: fields.get("category"),
-        day_of_week: Number(fields.get("day_of_week")), assigned_to: fields.get("assigned_to"),
+        days_of_week: fields.getAll("days_of_week").map(Number), assigned_to_ids: fields.getAll("assigned_to_ids"),
         quantity: fields.get("quantity"), time_allotted_minutes: fields.get("time_allotted_minutes"),
         is_mandatory: fields.get("is_mandatory") === "on", requires_proof: fields.get("requires_proof") === "on",
         repeats_daily_until_cleared: fields.get("repeats_daily_until_cleared") === "on",
@@ -46,8 +46,8 @@ export function TemplateForm({ users }: { users: Array<{ id: string; name: strin
   return <form className="template-form" onSubmit={submit}>
     <label>Task name<input name="title" required placeholder="e.g. WhatsApp campaigns" /></label>
     <label>Category<select name="category" defaultValue="whatsapp_campaign">{CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    <label>Day<select name="day_of_week" defaultValue="1">{DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
-    <label>Assigned to<select name="assigned_to" required>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+    <label>Days<select name="days_of_week" defaultValue={["1"]} multiple required>{DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
+    <label>Assigned to<select name="assigned_to_ids" required multiple>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
     <label>Required quantity<input name="quantity" type="number" min="0" placeholder="Optional" /></label>
     <label className="checkbox-label"><input name="repeats_daily_until_cleared" type="checkbox" /> Repeats daily until cleared</label>
     <label>Time allotted (minutes)<input name="time_allotted_minutes" type="number" min="1" placeholder="Optional" /></label>

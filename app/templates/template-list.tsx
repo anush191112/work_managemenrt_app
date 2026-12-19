@@ -15,6 +15,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 
 interface Template {
   id: string;
+  group_id: string;
   title: string;
   category: TaskCategory;
   day_of_week: number;
@@ -31,6 +32,7 @@ export function TemplateList({ templates, users }: { templates: Template[]; user
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const names = new Map(users.map((user) => [user.id, user.name]));
+  const groups = Array.from(new Map(templates.map((template) => [template.group_id, templates.filter((item) => item.group_id === template.group_id)])).values());
 
   async function save(event: FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
@@ -69,16 +71,16 @@ export function TemplateList({ templates, users }: { templates: Template[]; user
 
   return <div className="template-list">
     {error ? <p className="error" role="alert">{error}</p> : null}
-    {templates.map((template) => <details className="template-item" key={template.id}>
+    {groups.map((group) => { const template = group[0]; return <details className="template-item" key={template.group_id}>
       <summary className="template-summary">
-        <span><strong>{template.title}</strong><small>{DAYS[template.day_of_week]} · {names.get(template.assigned_to) ?? "Team member"}</small></span>
+        <span><strong>{template.title}</strong><small>{group.map((item) => DAYS[item.day_of_week]).join(", ")} · {Array.from(new Set(group.map((item) => names.get(item.assigned_to) ?? "Team member"))).join(", ")}</small></span>
         <span>{template.quantity ?? "No count"} · {template.is_mandatory ? "Mandatory" : "Flexible"}{template.repeats_daily_until_cleared ? " · Repeats daily" : ""}{template.requires_proof ? " · Proof" : ""}</span>
       </summary>
       <form className="template-edit-form" onSubmit={(event) => save(event, template.id)}>
         <label>Task name<input name="title" required defaultValue={template.title} /></label>
         <label>Category<select name="category" defaultValue={template.category}>{CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label>Day<select name="day_of_week" defaultValue={template.day_of_week}>{DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
-        <label>Assigned to<select name="assigned_to" defaultValue={template.assigned_to}>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
+        <label>Days<select name="days_of_week" defaultValue={group.map((item) => String(item.day_of_week))} multiple>{DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
+        <label>Assigned to<select name="assigned_to_ids" defaultValue={Array.from(new Set(group.map((item) => item.assigned_to)))} multiple>{users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
         <label>Required quantity<input name="quantity" type="number" min="0" defaultValue={template.quantity ?? ""} /></label>
         <label className="checkbox-label"><input name="repeats_daily_until_cleared" type="checkbox" defaultChecked={template.repeats_daily_until_cleared} /> Repeats daily until cleared</label>
         <label>Time allotted (minutes)<input name="time_allotted_minutes" type="number" min="1" defaultValue={template.time_allotted_minutes ?? ""} /></label>
@@ -89,6 +91,6 @@ export function TemplateList({ templates, users }: { templates: Template[]; user
           <button className="icon-button" type="button" onClick={() => remove(template.id)} disabled={busyId === template.id} title="Delete template" aria-label="Delete template"><Trash2 size={17} aria-hidden="true" /></button>
         </div>
       </form>
-    </details>)}
+    </details>; })}
   </div>;
 }

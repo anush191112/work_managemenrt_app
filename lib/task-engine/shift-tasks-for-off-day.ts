@@ -1,19 +1,10 @@
-import { nextWorkingDay, previousWorkingDay } from "./working-day";
+import { previousWorkingDay } from "./working-day";
 import type {
   IstDateString,
   ShiftTasksForOffDayInput,
   ShiftTasksForOffDayResult,
   TaskEngineShiftTask,
 } from "./types";
-
-function shiftsForward(task: TaskEngineShiftTask): boolean {
-  return (
-    task.is_pool_task ||
-    task.priority === "flexible" ||
-    task.category === "lead_sheet" ||
-    task.category === "catalog_revamp"
-  );
-}
 
 function mergedQuantity(
   target: number | null,
@@ -64,25 +55,17 @@ export function shiftTasksForOffDay(
       continue;
     }
 
-    const movesForward = shiftsForward(task);
-    const targetDate = movesForward
-      ? nextWorkingDay(offDate, {
-          user,
-          holidays,
-          offDayRequests,
-          maxSteps: maxWorkingDaySteps,
-        })
-      : previousWorkingDay(offDate, {
-          user,
-          holidays,
-          offDayRequests,
-          maxSteps: maxWorkingDaySteps,
-        });
+    const targetDate = previousWorkingDay(offDate, {
+      user,
+      holidays,
+      offDayRequests,
+      maxSteps: maxWorkingDaySteps,
+    });
 
     if (targetDate === null) {
       result.skipped.push({
         taskId: task.id,
-        reason: movesForward ? "no_next_working_day" : "no_previous_working_day",
+        reason: "no_previous_working_day",
       });
       continue;
     }
