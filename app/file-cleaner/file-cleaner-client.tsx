@@ -8,6 +8,7 @@ import { transformFailedMessages } from "@/lib/file-cleaner/transform";
 type Status = "waiting" | "processing" | "done" | "error";
 type SelectedFile = { id: string; file: File; status: Status; rowsUploaded?: number; rowsAfterFilter?: number; error?: string; csvText?: string };
 type LogRow = { id: string; user_name: string; filename: string; rows_uploaded: number; rows_after_filter: number; status: "success" | "failed"; created_at: string };
+type Metrics = { uploaded: number; successful: number; errors: number };
 
 function istDate() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -36,6 +37,7 @@ export default function FileCleanerClient() {
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [metrics, setMetrics] = useState<Metrics>({ uploaded: 0, successful: 0, errors: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
 
   const loadLogs = useCallback(async (nextPage = page) => {
@@ -45,7 +47,13 @@ export default function FileCleanerClient() {
     setLogs(result.logs); setPage(result.page); setTotalPages(result.totalPages);
   }, [page]);
 
-  useEffect(() => { void loadLogs(1); }, [loadLogs]);
+  const loadMetrics = useCallback(async () => {
+    const response = await fetch("/api/file-cleaner/metrics");
+    if (!response.ok) return;
+    setMetrics(await response.json());
+  }, []);
+
+  useEffect(() => { void loadLogs(1); void loadMetrics(); }, [loadLogs, loadMetrics]);
 
   function addFiles(list: FileList | File[]) {
     const selected = Array.from(list);
@@ -81,7 +89,7 @@ export default function FileCleanerClient() {
       await downloadFiles(successful);
       setNotice({ text: `${successful.length} file${successful.length === 1 ? "" : "s"} ready to download.` });
     } else setNotice({ text: "No files were processed successfully. Fix the errors and try again.", error: true });
-    setRunning(false); void loadLogs(1);
+    setRunning(false); void loadLogs(1); void loadMetrics();
   }
 
   async function downloadFiles(items: Array<{ name: string; csvText: string }>) {
@@ -103,6 +111,7 @@ export default function FileCleanerClient() {
       {files.length ? <div className="file-cleaner-list"><div className="section-heading"><h2>Selected files</h2><p>{files.length} file{files.length === 1 ? "" : "s"}</p></div>{files.map((item) => <div className="file-cleaner-row" key={item.id}><div><strong>{item.file.name}</strong><span>{(item.file.size / 1024 / 1024).toFixed(1)} MB</span></div><div className={`file-cleaner-status ${item.status}`} aria-live="polite">{item.status === "processing" ? <LoaderCircle className="progress-spinner" size={16} /> : null}{item.status === "done" ? `${item.rowsAfterFilter} of ${item.rowsUploaded} rows kept` : item.status === "error" ? item.error : item.status}</div>{item.status === "waiting" ? <button className="icon-button" type="button" aria-label={`Remove ${item.file.name}`} onClick={() => removeFile(item.id)}><X size={17} /></button> : null}</div>)}</div> : null}
       <div className="file-cleaner-actions"><button className="primary-action" type="button" disabled={!files.length || running} onClick={() => void processFiles()}>{running ? <LoaderCircle className="progress-spinner" size={17} /> : <FileDown size={17} />}Process files</button>{lastDownload ? <button className="secondary-button" type="button" onClick={() => void downloadFiles(lastDownload.files)}>Download again</button> : null}</div>
     </section>
+    <section className="file-cleaner-metrics" aria-label="File cleaner metrics"><div><span>Files uploaded</span><strong>{metrics.uploaded}</strong></div><div><span>Successfully processed</span><strong>{metrics.successful}</strong></div><div><span>Errors</span><strong>{metrics.errors}</strong></div></section>
     <section className="file-cleaner-logs"><div className="section-heading"><div><h2>Recent runs</h2><p className="field-helper">Logs are deleted after 30 days.</p></div></div><div className="report-table-wrap"><table className="report-table"><thead><tr><th>Date and time</th><th>User</th><th>Filename</th><th>Rows uploaded</th><th>Rows in downloaded file</th><th>Status</th></tr></thead><tbody>{logs.length ? logs.map((log) => <tr key={log.id}><td>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(log.created_at))}</td><td>{log.user_name}</td><td>{log.filename}</td><td>{log.rows_uploaded}</td><td>{log.rows_after_filter}</td><td><span className={`status-pill ${log.status === "success" ? "status-done" : "status-blocked"}`}>{log.status}</span></td></tr>) : <tr><td className="empty-table" colSpan={6}>No recent runs yet.</td></tr>}</tbody></table></div><div className="pagination"><button className="secondary-button" type="button" disabled={page <= 1} onClick={() => void loadLogs(page - 1)}>Previous</button><span>Page {page} of {totalPages}</span><button className="secondary-button" type="button" disabled={page >= totalPages} onClick={() => void loadLogs(page + 1)}>Next</button></div></section>
   </main>;
 }
