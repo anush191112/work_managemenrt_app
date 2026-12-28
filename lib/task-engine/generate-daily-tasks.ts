@@ -100,6 +100,31 @@ export function generateDailyTasks(
       offDayRequests,
     );
 
+    const isScheduledWorkday = user.work_days.includes(getPostgresDow(date));
+    if (!isWorkingDay(context) && isScheduledWorkday) {
+      // A holiday or an approved leave day is still generated as an open task
+      // row. This lets a manager see and reassign the work to an available
+      // employee. Weekend-only non-working days remain skipped.
+      const userTemplates = templates.filter(
+        (template) =>
+          template.assigned_to === user.id && templateMatchesDate(template, date),
+      );
+      for (const template of userTemplates) {
+        if (shouldSkipTemplateQuantity(template.quantity)) {
+          skipped.zeroQuantity += 1;
+          continue;
+        }
+        const key = taskKey({ template_id: template.id, assigned_to: template.assigned_to, scheduled_date: date });
+        if (existingKeys.has(key)) {
+          skipped.alreadyExists += 1;
+          continue;
+        }
+        created.push(toGeneratedTask(template, date));
+        existingKeys.add(key);
+      }
+      continue;
+    }
+
     if (!isWorkingDay(context)) {
       skipped.nonWorkingDay += templates.filter(
         (template) =>

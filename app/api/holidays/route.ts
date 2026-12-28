@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { canManageTasks, getCurrentActor } from "@/lib/auth/current-actor";
-import { applyOffDayShift } from "@/lib/server/apply-off-day-shift";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { currentIstDate, isIstDate } from "@/lib/task-engine/ist-date";
@@ -43,11 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: holidayError?.message ?? "Could not create holiday" }, { status: 400 });
   }
 
-  const affectedIds = appliesTo ?? allowedIds;
-  try {
-    const shiftResults = await Promise.all(affectedIds.map((userId) => applyOffDayShift(userId, date)));
-    return NextResponse.json({ holiday, shifted: shiftResults.reduce((total, result) => total + result.moved.length + result.merged.length, 0) }, { status: 201 });
-  } catch (shiftError) {
-    return NextResponse.json({ error: shiftError instanceof Error ? shiftError.message : "Holiday saved but tasks could not be shifted" }, { status: 500 });
-  }
+  // Keep open tasks on the holiday so they remain available for reassignment
+  // to a team member who is working that day.
+  return NextResponse.json({ holiday, shifted: 0 }, { status: 201 });
 }

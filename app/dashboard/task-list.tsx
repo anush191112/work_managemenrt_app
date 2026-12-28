@@ -76,7 +76,7 @@ export function GenerateTasksButton() {
   );
 }
 
-export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks, canTransferTasks, users, templateHref }: { tasks: DashboardTask[]; isOwnDashboard: boolean; canManageTasks: boolean; canDeleteTasks: boolean; canTransferTasks: boolean; users: Array<{ id: string; name: string }>; templateHref?: string }) {
+export function TaskList({ tasks, isOwnDashboard, canManageTasks, canEditQuantity, canDeleteTasks, canTransferTasks, users, templateHref }: { tasks: DashboardTask[]; isOwnDashboard: boolean; canManageTasks: boolean; canEditQuantity: boolean; canDeleteTasks: boolean; canTransferTasks: boolean; users: Array<{ id: string; name: string }>; templateHref?: string }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -192,6 +192,19 @@ export function TaskList({ tasks, isOwnDashboard, canManageTasks, canDeleteTasks
                     disabled={!canManageTasks || busy}
                   />
                   <span>of {task.is_pool_task ? task.pool_target_total : task.quantity_required}</span>
+                </label>
+              ) : null}
+              {canEditQuantity ? (
+                <label className="quantity-control">
+                  <span>Target</span>
+                  <input
+                    type="number"
+                    min={task.quantity_done}
+                    defaultValue={(task.is_pool_task ? task.pool_target_total ?? task.quantity_required : task.quantity_required) ?? ""}
+                    onBlur={(event) => patchTask(task.id, { quantity_required: event.target.value === "" ? null : Number(event.target.value) })}
+                    disabled={busy}
+                  />
+                  <span>required</span>
                 </label>
               ) : null}
               <select

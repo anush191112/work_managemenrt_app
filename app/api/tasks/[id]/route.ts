@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentActor } from "@/lib/auth/current-actor";
+import { canManageTasks, getCurrentActor } from "@/lib/auth/current-actor";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidQuantityDone } from "@/lib/task-engine/task-progress";
@@ -26,7 +26,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
     updates.hidden_by = body.hidden ? actor.id : null;
   }
   if (typeof body.assigned_to === "string") {
-    if (actor?.role !== "admin") return NextResponse.json({ error: "Only admins can transfer tasks" }, { status: 403 });
+    if (!actor || !canManageTasks(actor)) return NextResponse.json({ error: "Only admins and managers can transfer tasks" }, { status: 403 });
     updates.assigned_to = body.assigned_to;
   }
   const hasExplicitStatus = TASK_STATUSES.includes(body.status);
@@ -36,6 +36,15 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
   }
   if (Number.isInteger(body.quantity_done) && body.quantity_done >= 0) {
     updates.quantity_done = body.quantity_done;
+  }
+  if (body.quantity_required !== undefined) {
+    if (!canManageTasks(actor!)) {
+      return NextResponse.json({ error: "Only admins and managers can change required quantity" }, { status: 403 });
+    }
+    if (body.quantity_required !== null && (!Number.isInteger(body.quantity_required) || body.quantity_required < 0)) {
+      return NextResponse.json({ error: "Required quantity must be zero or more" }, { status: 400 });
+    }
+    updates.quantity_required = body.quantity_required;
   }
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "No valid task fields were provided" }, { status: 400 });
@@ -50,7 +59,18 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
   if (typeof body.assigned_to === "string" && body.assigned_to !== task.assigned_to) updates.transferred_from = task.assigned_to;
 
   const nextQuantityDone = typeof updates.quantity_done === "number" ? updates.quantity_done : task.quantity_done;
-  const targetQuantity = task.is_pool_task ? task.pool_target_total : task.quantity_required;
+  const requestedQuantity = Object.prototype.hasOwnProperty.call(updates, "quantity_required")
+    ? updates.quantity_required as number | null
+    : task.quantity_required;
+  if (requestedQuantity !== null && nextQuantityDone > requestedQuantity) {
+    return NextResponse.json({ error: "Required quantity cannot be lower than completed progress" }, { status: 400 });
+  }
+  if (Object.prototype.hasOwnProperty.call(updates, "quantity_required") && task.is_pool_task) {
+    updates.pool_target_total = requestedQuantity;
+  }
+  const targetQuantity = task.is_pool_task
+    ? (Object.prototype.hasOwnProperty.call(updates, "pool_target_total") ? updates.pool_target_total as number | null : task.pool_target_total)
+    : requestedQuantity;
   if (typeof updates.quantity_done === "number" && !isValidQuantityDone(nextQuantityDone, targetQuantity)) {
       return NextResponse.json({ error: "Progress cannot exceed the required quantity" }, { status: 400 });
   }

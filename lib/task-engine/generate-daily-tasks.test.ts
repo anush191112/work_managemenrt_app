@@ -272,7 +272,7 @@ describe("generateDailyTasks", () => {
     expect(result.created[0].priority).toBe("flexible");
   });
 
-  it("does not generate tasks on approved off-days", () => {
+  it("generates an open task on an approved off-day for reassignment", () => {
     const offDayInput: GenerateDailyTasksInput = {
       ...baseInput,
       date: "2026-09-12",
@@ -294,7 +294,7 @@ describe("generateDailyTasks", () => {
 
     const result = generateDailyTasks(offDayInput);
 
-    expect(result.created).toHaveLength(0);
-    expect(result.skipped.nonWorkingDay).toBe(1);
+    expect(result.created).toHaveLength(1);
+    expect(result.created[0].scheduled_date).toBe("2026-09-12");
   });
 });

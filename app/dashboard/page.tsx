@@ -35,7 +35,7 @@ export default async function DashboardPage() {
   const { data: taskRows } = await supabase
     .from("tasks")
     .select("id, title, category, assigned_to, assigned_by, scheduled_date, quantity_required, quantity_done, time_allotted_minutes, deadline_time, priority, status, requires_proof, has_blocker, is_pool_task, pool_target_total, carried_forward_from, transferred_from, hidden_at, task_proofs(id, file_url)")
-    .or(`scheduled_date.eq.${date},and(is_pool_task.eq.true,scheduled_date.lte.${date},status.neq.done),and(category.eq.lead_sheet,title.eq."Weekly Lead Sheet",scheduled_date.eq.${yesterdayDate},status.neq.done)`)
+    .or(`scheduled_date.eq.${date},and(scheduled_date.lt.${date},status.neq.done),and(is_pool_task.eq.true,scheduled_date.lte.${date},status.neq.done),and(category.eq.lead_sheet,title.eq."Weekly Lead Sheet",scheduled_date.eq.${yesterdayDate},status.neq.done)`)
     .is("hidden_at", null)
     .order("deadline_time", { ascending: true, nullsFirst: false });
   const tasks = (taskRows ?? []) as Array<Omit<DashboardTask, "assignedToName" | "proofCount" | "proofUrls"> & { task_proofs: Array<{ id: string; file_url: string }> }>;
@@ -79,7 +79,7 @@ export default async function DashboardPage() {
           </form>
         </div>
       </header>
-      <TaskList tasks={displayTasks} isOwnDashboard={!isManagerView} canManageTasks canDeleteTasks={actor.role === "admin"} canTransferTasks={actor.role === "admin"} users={userRows ?? []} templateHref={isManagerView ? "/templates" : undefined} />
+      <TaskList tasks={displayTasks} isOwnDashboard={!isManagerView} canManageTasks canEditQuantity={isManagerView} canDeleteTasks={actor.role === "admin"} canTransferTasks={isManagerView} users={userRows ?? []} templateHref={isManagerView ? "/templates" : undefined} />
     </main>
   );
 }

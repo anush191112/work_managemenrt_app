@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { canManageTasks, getCurrentActor } from "@/lib/auth/current-actor";
 import { createClient } from "@/lib/supabase/server";
-import { applyOffDayShift } from "@/lib/server/apply-off-day-shift";
 
 function error(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -48,12 +47,8 @@ export async function POST(
     return error("This request is no longer pending", 409);
   }
 
-  let result;
-  try {
-    result = await applyOffDayShift(offDay.user_id, offDay.date);
-  } catch (shiftError) {
-    return error(shiftError instanceof Error ? shiftError.message : "Could not shift tasks", 500);
-  }
-
-  return NextResponse.json({ approvedRequestId: id, ...result });
+  // Keep open tasks on the approved leave date. They remain visible to the
+  // employee and to managers so a manager can transfer them to someone who is
+  // working that day.
+  return NextResponse.json({ approvedRequestId: id, shifted: 0 });
 }
