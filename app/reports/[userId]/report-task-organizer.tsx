@@ -9,7 +9,9 @@ export interface ReportTaskForOrganizer {
   id: string;
   title: string;
   scheduled_date: string;
+  created_at: string;
   updated_at: string;
+  report_date: string;
   status: TaskStatus;
   has_blocker: boolean;
   quantity_required: number | null;
@@ -39,13 +41,13 @@ export function ReportTaskOrganizer({ tasks, isAdmin }: { tasks: ReportTaskForOr
 
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const orderedTasks = orderedIds.map((id) => tasksById.get(id)).filter((task): task is ReportTaskForOrganizer => Boolean(task));
-  const dates = [...new Set(orderedTasks.map((task) => task.scheduled_date))].sort((a, b) => b.localeCompare(a));
+  const dates = [...new Set(orderedTasks.map((task) => task.report_date))].sort((a, b) => b.localeCompare(a));
   const visibleCount = tasks.length - hiddenIds.size;
 
   function moveWithinDate(taskId: string, direction: -1 | 1) {
     const task = tasksById.get(taskId);
     if (!task) return;
-    const dateIds = orderedIds.filter((id) => tasksById.get(id)?.scheduled_date === task.scheduled_date && !hiddenIds.has(id));
+    const dateIds = orderedIds.filter((id) => tasksById.get(id)?.report_date === task.report_date && !hiddenIds.has(id));
     const currentIndex = dateIds.indexOf(taskId);
     const targetId = dateIds[currentIndex + direction];
     if (!targetId) return;
@@ -60,7 +62,7 @@ export function ReportTaskOrganizer({ tasks, isAdmin }: { tasks: ReportTaskForOr
     if (!draggedId || draggedId === targetId) return;
     const source = tasksById.get(draggedId);
     const target = tasksById.get(targetId);
-    if (!source || !target || source.scheduled_date !== target.scheduled_date) return;
+    if (!source || !target || source.report_date !== target.report_date) return;
     setOrderedIds((current) => moveItem(current, current.indexOf(draggedId), current.indexOf(targetId)));
     setDraggedId(null);
   }
@@ -92,13 +94,15 @@ export function ReportTaskOrganizer({ tasks, isAdmin }: { tasks: ReportTaskForOr
     </div>
     <p className="report-organizer-count">Showing {visibleCount} of {tasks.length} tasks</p>
     {dates.map((date) => {
-      const dateTasks = orderedTasks.filter((task) => task.scheduled_date === date);
+      const dateTasks = orderedTasks.filter((task) => task.report_date === date);
       const visibleDateTasks = dateTasks.filter((task) => !hiddenIds.has(task.id));
       return <section className="report-day-group" key={date}>
         <div className="report-day-heading"><h3>{formatDay(date)}</h3><span>{visibleDateTasks.length} shown{visibleDateTasks.length !== dateTasks.length ? ` · ${dateTasks.length - visibleDateTasks.length} hidden` : ""}</span></div>
-        {visibleDateTasks.length ? <div className="report-table-wrap"><table className="report-table report-organizer-table"><thead><tr><th scope="col"><span className="sr-only">Reorder</span></th><th scope="col">Task</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Blocker</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{visibleDateTasks.map((task, index) => <tr key={task.id} draggable onDragStart={() => setDraggedId(task.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => event.preventDefault()} onDrop={() => moveDraggedTask(task.id)} className={draggedId === task.id ? "is-dragging" : undefined}>
+        {visibleDateTasks.length ? <div className="report-table-wrap"><table className="report-table report-organizer-table"><thead><tr><th scope="col"><span className="sr-only">Reorder</span></th><th scope="col">Task</th><th scope="col">Created</th><th scope="col">Last updated</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Blocker</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead><tbody>{visibleDateTasks.map((task, index) => <tr key={task.id} draggable onDragStart={() => setDraggedId(task.id)} onDragEnd={() => setDraggedId(null)} onDragOver={(event) => event.preventDefault()} onDrop={() => moveDraggedTask(task.id)} className={draggedId === task.id ? "is-dragging" : undefined}>
           <td className="report-drag-cell"><GripVertical size={18} aria-hidden="true" /><span className="sr-only">Drag to reorder</span></td>
-          <th scope="row">{task.title}<small>Updated {formatUpdated(task.updated_at)}</small></th>
+          <th scope="row">{task.title}</th>
+          <td>{formatDate(task.created_at)}</td>
+          <td>{formatUpdated(task.updated_at)}</td>
           <td><span className={`status-pill status-${task.status}`}>{STATUS_LABELS[task.status]}</span></td>
           <td>{task.quantity_required === null ? "-" : `${task.quantity_done} of ${task.quantity_required}`}</td>
           <td>{task.has_blocker || task.status === "blocked" ? "Yes" : "No"}</td>
@@ -114,5 +118,9 @@ function formatDay(date: string): string {
 }
 
 function formatUpdated(timestamp: string): string {
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(timestamp));
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(timestamp));
+}
+
+function formatDate(timestamp: string): string {
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(timestamp));
 }

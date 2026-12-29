@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentActor } from "@/lib/auth/current-actor";
-import { resolveReportPeriod } from "@/lib/reports/date-range";
+import { reportTaskDateFilter, resolveReportPeriod } from "@/lib/reports/date-range";
 import { scopedUserIds } from "@/lib/server/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentIstDate } from "@/lib/task-engine/ist-date";
@@ -23,8 +23,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const selectedUserId = value(params.user);
   const scopedIds = selectedUserId && accessibleIds.includes(selectedUserId) ? [selectedUserId] : accessibleIds;
   const admin = createAdminClient();
-  let taskQuery = admin.from("tasks").select("assigned_to, status, has_blocker").in("assigned_to", scopedIds).lte("scheduled_date", period.endDate);
-  if (period.startDate) taskQuery = taskQuery.gte("scheduled_date", period.startDate);
+  const taskQuery = admin.from("tasks").select("assigned_to, status, has_blocker").in("assigned_to", scopedIds).or(reportTaskDateFilter(period));
   const [{ data: taskRows, error: tasksError }, { data: userRows, error: usersError }] = await Promise.all([
     taskQuery,
     admin.from("users").select("id, name").in("id", accessibleIds).order("name"),
