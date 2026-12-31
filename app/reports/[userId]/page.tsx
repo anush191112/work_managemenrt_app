@@ -8,7 +8,7 @@ import { currentIstDate } from "@/lib/task-engine/ist-date";
 import type { TaskStatus } from "@/lib/task-engine/types";
 import { ReportTaskOrganizer } from "./report-task-organizer";
 
-interface DetailTask { id: string; title: string; scheduled_date: string; created_at: string; updated_at: string; status: TaskStatus; has_blocker: boolean; quantity_required: number | null; quantity_done: number; }
+interface DetailTask { id: string; title: string; scheduled_date: string; created_at: string; updated_at: string; last_activity_at: string | null; status: TaskStatus; has_blocker: boolean; quantity_required: number | null; quantity_done: number; }
 function value(input: string | string[] | undefined): string | undefined { return typeof input === "string" ? input : undefined; }
 
 export default async function PersonReportPage({ params, searchParams }: { params: Promise<{ userId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -21,7 +21,7 @@ export default async function PersonReportPage({ params, searchParams }: { param
   const accessibleIds = await scopedUserIds(actor);
   if (!accessibleIds.includes(userId)) notFound();
   const admin = createAdminClient();
-  const taskSelect = "id, title, scheduled_date, created_at, updated_at, status, has_blocker, quantity_required, quantity_done";
+  const taskSelect = "id, title, scheduled_date, created_at, updated_at, last_activity_at, status, has_blocker, quantity_required, quantity_done";
   const tasksQuery = admin.from("tasks").select(taskSelect).eq("assigned_to", userId).or(reportTaskDateFilter(period)).order("updated_at", { ascending: false });
   const [{ data: person, error: personError }, { data: taskRows, error: tasksError }] = await Promise.all([
     admin.from("users").select("id, name").eq("id", userId).single(),
@@ -30,9 +30,9 @@ export default async function PersonReportPage({ params, searchParams }: { param
   if (personError || !person) notFound();
   if (tasksError) throw new Error(tasksError.message);
   const tasks = ((taskRows ?? []) as DetailTask[]).map((task) => {
-    const updatedDate = reportDateFromTimestamp(task.updated_at);
-    const updatedDateIsInPeriod = updatedDate <= period.endDate && (!period.startDate || updatedDate >= period.startDate);
-    return { ...task, report_date: updatedDateIsInPeriod ? updatedDate : task.scheduled_date };
+    const activityDate = task.last_activity_at ? reportDateFromTimestamp(task.last_activity_at) : "";
+    const activityDateIsInPeriod = Boolean(activityDate) && activityDate <= period.endDate && (!period.startDate || activityDate >= period.startDate);
+    return { ...task, report_date: activityDateIsInPeriod ? activityDate : task.scheduled_date };
   });
 
   return <main className="dashboard-shell">

@@ -29,3 +29,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (error || !data) return NextResponse.json({ error: error?.message ?? "Could not update user" }, { status: 400 });
   return NextResponse.json({ user: data });
 }
+
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const actor = await getCurrentActor();
+  if (actor?.role !== "admin") return NextResponse.json({ error: "Only admins can retire users" }, { status: 403 });
+  const { id } = await params;
+  const body = await request.json().catch(() => null) as { transfer_to?: unknown } | null;
+  if (typeof body?.transfer_to !== "string" || !body.transfer_to) return NextResponse.json({ error: "Choose the active person who will receive this user's work" }, { status: 400 });
+  const { data, error } = await createAdminClient().rpc("transfer_and_retire_user", { p_source_user_id: id, p_destination_user_id: body.transfer_to, p_actor_id: actor.id });
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ retired: true, transfer: data });
+}

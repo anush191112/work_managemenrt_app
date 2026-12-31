@@ -81,6 +81,9 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tas
       updates.status = "in_progress";
     }
   }
+  if (hasExplicitStatus || typeof updates.quantity_done === "number" || Object.prototype.hasOwnProperty.call(updates, "has_blocker")) {
+    updates.last_activity_at = new Date().toISOString();
+  }
   const { data, error } = await supabase
     .from("tasks")
     .update(updates)

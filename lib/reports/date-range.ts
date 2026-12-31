@@ -44,13 +44,13 @@ function nextDate(date: string): string {
 
 export function reportTaskDateFilter(period: ReportPeriod): string {
   const endExclusive = nextDate(period.endDate);
-  const updatedFilter = period.startDate
-    ? `and(updated_at.gte.${period.startDate}T00:00:00+05:30,updated_at.lt.${endExclusive}T00:00:00+05:30)`
-    : `updated_at.lt.${endExclusive}T00:00:00+05:30`;
+  const activityFilter = period.startDate
+    ? `and(last_activity_at.gte.${period.startDate}T00:00:00+05:30,last_activity_at.lt.${endExclusive}T00:00:00+05:30)`
+    : `last_activity_at.lt.${endExclusive}T00:00:00+05:30`;
   const scheduledFilter = period.startDate
     ? `and(scheduled_date.gte.${period.startDate},scheduled_date.lte.${period.endDate})`
     : `scheduled_date.lte.${period.endDate}`;
-  return `${scheduledFilter},${updatedFilter}`;
+  return `${scheduledFilter},${activityFilter}`;
 }
 
 function shiftDays(date: string, days: number): string {

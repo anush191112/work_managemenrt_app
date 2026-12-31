@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     email, password, email_confirm: true, user_metadata: { name },
   });
   if (!error && data.user) {
-    const { data: profile, error: profileError } = await admin.from("users").update({ role }).eq("id", data.user.id).select("id").maybeSingle();
+    const { data: profile, error: profileError } = await admin.from("users").update({ role, is_active: true, retired_at: null }).eq("id", data.user.id).select("id").maybeSingle();
     if (profileError) return NextResponse.json({ error: profileError.message }, { status: 400 });
     if (!profile) {
       const { error: insertError } = await admin.from("users").insert({ id: data.user.id, name, email, role });
@@ -71,14 +71,20 @@ export async function POST(request: Request) {
 
   const { data: profile, error: profileError } = await admin
     .from("users")
-    .select("id")
+    .select("id, is_active")
     .eq("id", existing.user.id)
     .maybeSingle();
   if (profileError) {
     return NextResponse.json({ error: profileError.message }, { status: 400 });
   }
-  if (profile) {
+  if (profile?.is_active) {
     return NextResponse.json({ error: "A user with this email address has already been registered" }, { status: 400 });
+  }
+  if (profile) {
+    const { data: restored, error: restoreError } = await admin.from("users").update({ name, email, role, is_active: true, retired_at: null }).eq("id", existing.user.id).select("id").maybeSingle();
+    if (restoreError || !restored) return NextResponse.json({ error: restoreError?.message ?? "Could not restore user" }, { status: 400 });
+    await admin.auth.admin.updateUserById(existing.user.id, { password, email_confirm: true, user_metadata: { ...existing.user.user_metadata, name } });
+    return NextResponse.json({ user: { id: existing.user.id, email: existing.user.email }, restored: true }, { status: 201 });
   }
 
   const { error: updateError } = await admin.auth.admin.updateUserById(existing.user.id, {

@@ -7,6 +7,7 @@ export interface CurrentActor {
   id: string;
   name: string;
   role: UserRole;
+  is_active: boolean;
 }
 
 export async function getAuthenticatedUserId(): Promise<string | null> {
@@ -25,11 +26,11 @@ export async function getCurrentActor(): Promise<CurrentActor | null> {
 
   const { data: profile, error } = await createAdminClient()
     .from("users")
-    .select("id, name, role")
+    .select("id, name, role, is_active")
     .eq("id", userId)
     .single();
 
-  if (error || !profile) {
+  if (error || !profile || !profile.is_active) {
     return null;
   }
 
